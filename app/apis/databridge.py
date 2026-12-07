@@ -203,7 +203,7 @@ class Databridge(AbstractWorker):
             error = Error(
                 code=response.status,
                 title=f"{self.name} Error {data['code']}",
-                detail=f'{data['details']} {data['message']}',
+                detail=f"{data['details'] or ''} {data['message']}".strip(),
             )
             return_json.errors = [error]
             return return_json
