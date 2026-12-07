@@ -86,8 +86,8 @@ class Databridge(AbstractWorker):
         y: float | None,
         sql: str | None,
         timeout: float,
-        session: aiohttp.ClientSession,
         request: Request | None, # None when it's not the user making the request but the Latency Checker
+        session: aiohttp.ClientSession,
         schema: TableSchema,
         record_latency: bool = False,
         **kwargs,  # Needed to prevent TypeErrors
@@ -281,4 +281,43 @@ class Databridge(AbstractWorker):
             stmt += f"LIMIT {limit} "
 
         return stmt
+
+    async def call_function(
+        self,
+        name: str, 
+        timeout: float,
+        request: Request | None,  # None when it's not the user making the request but the Latency Checker
+        session: aiohttp.ClientSession,
+    ) -> ReturnJson | None:
+        if request: 
+            links = Links(self=str(request.url))
+        else: 
+            links = Links()
+        meta = Meta(service=self.name)
+        return_json = ReturnJson(links=links, meta=meta)
     
+        url = f'{self.rpc_url}/{name}'
+        body_bytes = await request.body()
+        if body_bytes: 
+            body = body_bytes
+        else: 
+            body = None
+        async with session.post(
+            url,
+            timeout=timeout,
+            data=body,
+            skip_auto_headers=("Content-Type",),
+        ) as response:
+            return_json.meta.service_url = str(response.url)
+            data = await response.json()
+            if response.ok: 
+                return_json.data = data
+                return return_json
+            else:
+                error = Error(
+                    code=response.status,
+                    title=f"{self.name} Error {data['code']}",
+                    detail=f"{data['details'] or ''} {data['message']}".strip(),
+                )
+            return_json.errors = [error]
+            return return_json

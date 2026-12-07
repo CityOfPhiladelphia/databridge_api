@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import ValidationError
 
 from .utils.models import Error, Links, Meta, ReturnJson
-from .utils.models_get_data import params_get_data
+from .utils.models_get_data import params_get_data, params_post_function
 from .utils.utils import (
     api_manager,
     generate_final_response,
@@ -130,6 +130,19 @@ async def get_data(
             )
         rv.meta.service_available_query_parameters = api_manager.map_api_to_params[api]
         return generate_final_response(rv)
+
+
+@public_router.post("/function", response_model=ReturnJson, response_model_exclude_none=True)
+async def call_function(
+    p: Annotated[params_post_function, Query()], # All the query parameters are in this pydantic model
+    request: Request,
+    session: aiohttp.ClientSession = Depends(session_manager), # Same session for all user requests  # noqa: B008
+) -> ReturnJson | JSONResponse: 
+    api = api_manager.map_str_to_api['databridge']
+    rv = await api.call_function(
+        name=p.name, timeout=p.timeout, request=request, session=session
+    )
+    return generate_final_response(rv)
 
 
 @public_router.get("/api_priority", response_model_exclude_none=True)

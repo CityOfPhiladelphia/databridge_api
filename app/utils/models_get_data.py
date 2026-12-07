@@ -119,3 +119,23 @@ class params_get_data(BaseModel):
             le=31536000,
         ),
     ] = None
+
+class params_post_function(BaseModel): 
+    model_config = {"extra": "forbid"}
+
+    name: Annotated[
+        str | None,
+        Query(
+            description="""Name of function to call. Need an
+            example? Try `name=get_master_map_index`."""
+        ),
+    ] = None
+    timeout: Annotated[
+        float,
+        Query(
+            description="""Amount of time in seconds to wait for response from downstream APIs
+            before raising a timeout error""",
+            gt=0,
+            lt=300,
+        ),
+    ] = 30

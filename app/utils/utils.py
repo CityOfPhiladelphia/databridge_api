@@ -287,6 +287,15 @@ class Api_Manager:
             self.map_api_to_params[api] = api.determine_function_params(api.get)
 
     def check_params(self, api: AbstractWorker, params: dict) -> list[str]:
+        """Check that all of the user-specified query parameters are used by the API
+
+        Args:
+            api (AbstractWorker): Downstream API
+            params (dict): Dict of param: value
+
+        Returns:
+            list[str]: Invalid query parameters
+        """        
         invalid_params = []
         valid_params = self.map_api_to_params[api]
             
