@@ -52,10 +52,12 @@ class Meta(BaseModel, validate_assignment=True):
     record_count: int = None
     records_total: int = None
 
+type JsonScalar = str | int | float | bool | None
+type JsonValue = JsonScalar | dict[str, "JsonValue"] | list["JsonValue"]
 
 class ReturnJson(BaseModel, validate_assignment=True): 
-    """JSON:API spec for returning data"""
-    data: GeoJsonFeatureCollection = None # Either data or errors should be returned
+    """JSON:API spec for returning GeoJSON feature collections or arbitrary JSON values"""
+    data: GeoJsonFeatureCollection | JsonValue = None # Either data or errors should be returned
     errors: list[Error] = None
     links: Links = None
     meta: Meta = None

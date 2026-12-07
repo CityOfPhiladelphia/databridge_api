@@ -399,6 +399,49 @@ def test_valid_xy(client: TestClient, service: str):
         assert rv["meta"]["databridge_api_version"]
 
 
+def test_function_no_param(client: TestClient): 
+    """Test that the endpoint works allowing the user to specify a function"""
+    name = GOOD_TABLES[1]
+    response = client.post(f"{public_prefix}/function", params={'name': name})
+    assert response.status_code == 200
+    rv = response.json()
+    assert "next" not in rv["links"]
+    assert rv['data']
+    assert rv["meta"]["databridge_api_version"]
+
+
+def test_function_params(client: TestClient): 
+    """Test that the endpoint works allowing the user to specify a function with 
+    parameters"""
+    name = GOOD_TABLES[0]
+    data = {"out_sr": 2272}
+    response = client.post(f"{public_prefix}/function", params={'name': name}, json=data)
+    assert response.status_code == 200
+    rv = response.json()
+    assert "next" not in rv["links"]
+    assert rv['data']
+    assert rv["meta"]["databridge_api_version"]
+
+
+def test_function_once_more(client: TestClient): 
+    """Test that the endpoint works allowing the user to specify a function with 
+    parameters"""
+    name = 'get_master_map_index'
+    data = {
+        "p_xmin": -75.16541554761184,
+        "p_ymin": 39.948759052521254,
+        "p_xmax": -75.16447258611564,
+        "p_ymax": 39.949397037942916,
+    }
+    response = client.post(f"{public_prefix}/function", params={'name': name}, json=data)
+    assert response.status_code == 200
+    rv = response.json()
+    assert "next" not in rv["links"]
+    assert rv['data']
+    assert rv["meta"]["databridge_api_version"]
+
+
+
 @pytest.mark.skip("""Skipping this test because naive timestamps are being handled 
 differently in AGO, Carto, and PostgREST, leading to discrepancies. These need to 
 be resolved in the individual Databridge source tables. Examples: 
@@ -667,4 +710,18 @@ def test_invalid_xy(client: TestClient, service: str):
     response = client.get(f"{public_prefix}/get", params=params)
     rv = response.json()
     assert response.status_code >= 400 and response.status_code < 500
+    assert rv["meta"]["databridge_api_version"]
+
+
+def test_function_bad_params(client: TestClient):
+    """Test that an invalid function parameter in the POST request correctly
+    generates an error"""
+    name = GOOD_TABLES[0]
+    data = {"aoseenhu": 2272}
+    response = client.post(
+        f"{public_prefix}/function", params={"name": name}, json=data
+    )
+    assert response.status_code >= 400 and response.status_code < 500
+    rv = response.json()
+    assert "errors" in rv
     assert rv["meta"]["databridge_api_version"]
